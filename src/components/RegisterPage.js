@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { checkEmail, checkNickname, registerUser } from "../api/userApi";
+import { createRequesterToken, normalizePhone } from "../api/phoneVerification";
 import axiosInstance from "../api/axiosInstance";
 import "./RegisterPage.css";
 
@@ -34,6 +35,25 @@ function RegisterPage() {
   const [phoneCode, setPhoneCode] = useState("");
   const [phoneMsg, setPhoneMsg] = useState("");
   const [phoneVerified, setPhoneVerified] = useState(false);
+  const [requesterToken] = useState(createRequesterToken);
+  const [challengeId, setChallengeId] = useState("");
+  const [phoneTicket, setPhoneTicket] = useState("");
+  const [phoneExpiresAt, setPhoneExpiresAt] = useState(0);
+  const [resendAt, setResendAt] = useState(0);
+  const [phoneNow, setPhoneNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setPhoneNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (phoneExpiresAt && phoneNow >= phoneExpiresAt) {
+      setPhoneVerified(false);
+      setPhoneTicket("");
+      setChallengeId("");
+      setPhoneExpiresAt(0);
+      setPhoneMsg("인증 시간이 만료되었습니다. 다시 요청해주세요.");
+    }
+  }, [phoneExpiresAt, phoneNow]);
   const [phoneSending, setPhoneSending] = useState(false);
   const [phoneVerifying, setPhoneVerifying] = useState(false);
 
@@ -45,7 +65,7 @@ function RegisterPage() {
 
   /* ================= 유효성 ================= */
   const isValidEmail = (v) => /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/.test(v);
-  const isValidPassword = (pw) => /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/.test(pw);
+  const isValidPassword = (pw) => /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,72}$/.test(pw);
   const isValidNickname = (v) => /^[가-힣a-zA-Z0-9]{2,10}$/.test(v);
 
   const clearError = (field) => {
@@ -117,20 +137,28 @@ function RegisterPage() {
   };
 
   /* ================= 휴대폰 인증 (B안: /public/phone/**) ================= */
-  const canSendPhone = useMemo(() => !!phone && phone.replaceAll("-", "").length >= 10, [phone]);
-  const canVerifyPhone = useMemo(() => !!phoneCode && phoneCode.trim().length >= 4, [phoneCode]);
+  const canSendPhone = useMemo(() => /^010[0-9]{8}$/.test(normalizePhone(phone)), [phone]);
+  const canVerifyPhone = useMemo(() => /^[0-9]{6}$/.test(phoneCode.trim()), [phoneCode]);
 
   const handleRequestPhone = async () => {
     if (!canSendPhone) {
       setPhoneMsg("휴대폰 번호를 올바르게 입력해주세요.");
       return;
     }
-    if (phoneVerified) return;
+    if (phoneVerified || phoneSending || phoneVerifying || submitting) return;
 
     setPhoneMsg("");
+    if (Date.now() < resendAt) return;
     setPhoneSending(true);
+    setChallengeId("");
+    setPhoneTicket("");
+    setPhoneCode("");
+    setPhoneExpiresAt(0);
     try {
-      await axiosInstance.post("/public/phone/request", { phone: phone.trim() });
+      const res = await axiosInstance.post("/public/phone/request", { phone: normalizePhone(phone), requesterToken });
+      setChallengeId(res.data.challengeId);
+      setPhoneExpiresAt(Date.now() + res.data.expiresInSeconds * 1000);
+      setResendAt(Date.now() + res.data.resendAfterSeconds * 1000);
       setPhoneMsg("인증번호가 전송되었습니다.");
       setPhoneVerified(false);
     } catch (e) {
@@ -143,20 +171,25 @@ function RegisterPage() {
   };
 
   const handleVerifyPhone = async () => {
-    if (!canVerifyPhone) {
+    if (!canVerifyPhone || !challengeId || Date.now() >= phoneExpiresAt) {
       setPhoneMsg("인증번호를 입력해주세요.");
       return;
     }
-    if (phoneVerified) return;
+    if (phoneVerified || phoneSending || phoneVerifying || submitting) return;
 
     setPhoneMsg("");
     setPhoneVerifying(true);
     try {
-      await axiosInstance.post("/public/phone/verify", {
-        phone: phone.trim(),
+      const res = await axiosInstance.post("/public/phone/verify", {
+        phone: normalizePhone(phone),
+        requesterToken,
+        challengeId,
         code: phoneCode.trim(),
       });
-      setPhoneMsg("휴대폰 인증 완료");
+      setPhoneTicket(res.data.verificationTicket);
+      setPhoneExpiresAt(Date.now() + res.data.expiresInSeconds * 1000);
+      setChallengeId("");
+      setPhoneMsg("휴대폰 인증 완료 — 5분 이내에 가입해주세요.");
       setPhoneVerified(true);
     } catch (e) {
       const serverMsg = e?.response?.data;
@@ -184,7 +217,7 @@ function RegisterPage() {
 
     if (!password) errors.password = "비밀번호를 입력해주세요.";
     else if (!isValidPassword(password)) {
-      errors.password = "비밀번호는 영문 + 숫자 포함 8자리 이상이어야 합니다.";
+      errors.password = "비밀번호는 영문 + 숫자 포함 8~72자리이어야 합니다.";
     }
 
     if (!passwordConfirm) errors.passwordConfirm = "비밀번호 확인을 입력해주세요.";
@@ -195,6 +228,10 @@ function RegisterPage() {
       return;
     }
 
+    if (phone.trim() && (!phoneVerified || !phoneTicket || Date.now() >= phoneExpiresAt)) {
+      setPhoneMsg("휴대폰 인증을 완료해주세요.");
+      return;
+    }
     const termsAgreements = JSON.parse(sessionStorage.getItem("termsAgreements") || "{}");
 
     setSubmitting(true);
@@ -206,7 +243,9 @@ function RegisterPage() {
         realName,
         birthDate,
         gender,
-        phone, // ✅ 선택사항 그대로 전달 (검증/인증은 서버가 필요 시 처리)
+        phone: normalizePhone(phone),
+        phoneRequesterToken: requesterToken,
+        phoneVerificationTicket: phoneTicket,
         termsAgreements,
       });
 
@@ -215,6 +254,14 @@ function RegisterPage() {
     } catch (e) {
       const serverMsg = e?.response?.data;
       setErrorMsg(typeof serverMsg === "string" ? serverMsg : "회원가입 중 오류가 발생했습니다.");
+      // A network/DB failure may occur after the one-use ticket was consumed.
+      if (phone.trim()) {
+        setPhoneVerified(false);
+        setPhoneTicket("");
+        setChallengeId("");
+        setPhoneExpiresAt(0);
+        setPhoneMsg("가입을 다시 시도하려면 휴대폰 인증을 다시 진행해주세요.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -290,7 +337,7 @@ function RegisterPage() {
             <input
               type="password"
               className={`input ${fieldErrors.password ? "error" : ""}`}
-              placeholder="비밀번호 (영문 + 숫자 + 8자리 이상)"
+              placeholder="비밀번호 (영문 + 숫자 + 8~72자리)"
               value={password}
               onChange={(e) => {
                 const v = e.target.value;
@@ -300,7 +347,7 @@ function RegisterPage() {
                 else if (!isValidPassword(v)) {
                   setFieldErrors((prev) => ({
                     ...prev,
-                    password: "비밀번호는 영문 + 숫자 포함 8자리 이상이어야 합니다.",
+                    password: "비밀번호는 영문 + 숫자 포함 8~72자리이어야 합니다.",
                   }));
                 } else clearError("password");
               }}
@@ -392,8 +439,13 @@ function RegisterPage() {
                   className="input"
                   placeholder="휴대폰 번호"
                   value={phone}
+                  disabled={phoneSending || phoneVerifying || submitting}
                   onChange={(e) => {
                     setPhone(e.target.value);
+                    setChallengeId("");
+                    setPhoneTicket("");
+                    setPhoneCode("");
+                    setPhoneExpiresAt(0);
                     setPhoneVerified(false);
                     setPhoneMsg("");
                   }}
@@ -402,10 +454,10 @@ function RegisterPage() {
                   className="sub-btn"
                   type="button"
                   onClick={handleRequestPhone}
-                  disabled={phoneSending || phoneVerified}
+                  disabled={phoneSending || phoneVerifying || submitting || phoneVerified || phoneNow < resendAt}
                   title={phoneVerified ? "이미 인증 완료된 번호입니다." : ""}
                 >
-                  {phoneVerified ? "인증완료" : phoneSending ? "전송중..." : "인증번호 전송"}
+                  {phoneVerified ? "인증완료" : phoneSending ? "전송중..." : phoneNow < resendAt ? "잠시 후 재전송" : "인증번호 전송"}
                 </button>
               </div>
 
@@ -423,7 +475,7 @@ function RegisterPage() {
                   className="sub-btn"
                   type="button"
                   onClick={handleVerifyPhone}
-                  disabled={phoneVerifying || phoneVerified}
+                  disabled={phoneVerifying || phoneSending || submitting || phoneVerified || !challengeId}
                   title={phoneVerified ? "이미 인증 완료되었습니다." : ""}
                 >
                   {phoneVerified ? "인증완료" : phoneVerifying ? "확인중..." : "인증확인"}
@@ -438,7 +490,7 @@ function RegisterPage() {
         </div>
 
         {/* ✅ 가입 버튼 */}
-        <button className="main-btn" onClick={handleRegister} type="button" disabled={submitting}>
+        <button className="main-btn" onClick={handleRegister} type="button" disabled={submitting || phoneSending || phoneVerifying}>
           {submitting ? "처리중..." : "회원가입 완료"}
         </button>
       </div>

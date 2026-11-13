@@ -1,3 +1,4 @@
+import { logoutApi } from "../api/authApi";
 // src/components/AdminPage.js
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -275,9 +276,13 @@ function AdminPage() {
   // =========================
   // 공통
   // =========================
-  const logout = () => {
-    localStorage.removeItem("token");
-    navigate("/login", { replace: true });
+  const logout = async () => {
+    try {
+      await logoutApi();
+      navigate("/login", { replace: true });
+    } catch {
+      window.alert("서버 로그아웃에 실패했습니다. 다시 시도해주세요.");
+    }
   };
 
   return (
@@ -289,7 +294,7 @@ function AdminPage() {
             홈으로
           </button>
           <button className="btn-ghost" onClick={logout}>
-            로그아웃
+            모든 기기 로그아웃
           </button>
         </div>
       </div>
@@ -348,13 +353,13 @@ function AdminPage() {
                 </div>
               </div>
               <div className="admin-kpi-card">
-                <div className="admin-kpi-label">Clicks</div>
+                <div className="admin-kpi-label">클릭된 노출 수</div>
                 <div className="admin-kpi-value">
                   {loadingDash ? "..." : dash?.clicks ?? 0}
                 </div>
               </div>
               <div className="admin-kpi-card">
-                <div className="admin-kpi-label">CTR</div>
+                <div className="admin-kpi-label">고유 클릭률 (CTR)</div>
                 <div className="admin-kpi-value">
                   {loadingDash
                     ? "..."
@@ -378,7 +383,7 @@ function AdminPage() {
                         <div className="source-bar-left">
                           <div className="source-name">{row.source}</div>
                           <div className="source-metrics">
-                            imp {row.impressions} · clk {row.clicks} ·{" "}
+                            노출 {row.impressions} · 클릭된 노출 {row.clicks} · 전체 클릭 {row.totalClicks ?? 0} ·{" "}
                             {pct.toFixed(2)}%
                           </div>
                         </div>
@@ -399,7 +404,7 @@ function AdminPage() {
           {/* Logs + Filters */}
           <div className="admin-section">
             <div className="admin-section-header">
-              <div className="admin-section-title">추천 노출 로그</div>
+              <div className="admin-section-title">추천 노출 로그 (실제 노출 시각 기준)</div>
               <div className="admin-controls">
                 <button
                   className="btn-ghost"

@@ -1,8 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('unauthenticated users are redirected from a protected page to login', () => {
+  localStorage.clear();
+  window.history.replaceState({}, '', '/mypage');
   render(<App />);
-  const linkElement = screen.getByText(/learn react/i);
-  expect(linkElement).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/login');
+  expect(screen.getByPlaceholderText(/비밀번호/)).toBeInTheDocument();
 });

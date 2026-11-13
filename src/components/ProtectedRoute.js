@@ -38,7 +38,7 @@ function ProtectedRoute({ children, requireAdmin = false }) {
       } catch (e) {
         // 토큰이 유효하지 않거나 권한 문제면 로그아웃 처리
         console.error("admin check failed:", e);
-        localStorage.removeItem("token");
+        // 세션 만료 처리는 axiosInstance의 401 응답 처리에 맡긴다.
         setAllowed(false);
       } finally {
         setChecking(false);

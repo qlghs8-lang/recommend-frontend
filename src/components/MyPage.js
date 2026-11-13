@@ -1,12 +1,15 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { logoutApi, clearSession } from "../api/authApi";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { normalizePhone } from "../api/phoneVerification";
 import axiosInstance from "../api/axiosInstance";
+import { profileImageUrl, validateProfileImage } from "../api/profileImage";
 import "../styles/ui.css";
 import "./MyPage.css";
 
 function MyPage() {
   const navigate = useNavigate();
-  const API_BASE = useMemo(() => "http://localhost:8080", []);
+
 
   // ✅ 장르 옵션(서버에서 동적으로)
   const [genreOptions, setGenreOptions] = useState([]); // string[]
@@ -28,6 +31,20 @@ function MyPage() {
   // 휴대폰 인증 입력
   const [phoneToVerify, setPhoneToVerify] = useState("");
   const [verifyCode, setVerifyCode] = useState("");
+  const [phoneChallenge, setPhoneChallenge] = useState(null);
+  const [resendAt, setResendAt] = useState(0);
+  const [phoneNow, setPhoneNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setPhoneNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  useEffect(() => {
+    if (phoneChallenge && phoneNow >= phoneChallenge.expiresAt) {
+      setPhoneChallenge(null);
+      setVerifyCode("");
+      setMessage("인증 시간이 만료되었습니다. 다시 요청해주세요.");
+    }
+  }, [phoneChallenge, phoneNow]);
 
   // 변경 폼
   const [newNickname, setNewNickname] = useState("");
@@ -123,6 +140,8 @@ function MyPage() {
   const handleImageUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const validationError = validateProfileImage(file);
+    if (validationError) { setMessage(validationError); e.target.value = ""; return; }
 
     setBusy(true);
     setMessage("");
@@ -140,8 +159,8 @@ function MyPage() {
 
       setProfileImage(imageUrl);
       setMessage("프로필 이미지가 변경되었습니다.");
-    } catch {
-      setMessage("이미지 업로드 중 오류가 발생했습니다.");
+    } catch (error) {
+      setMessage(typeof error.response?.data === "string" ? error.response.data : "이미지 업로드 중 오류가 발생했습니다.");
     } finally {
       setBusy(false);
       e.target.value = "";
@@ -202,7 +221,9 @@ function MyPage() {
       });
 
       const msg = typeof res.data === "string" ? res.data : "비밀번호가 변경되었습니다.";
-      setMessage(msg);
+      window.alert(`${msg} 모든 기기에서 로그아웃되었습니다. 다시 로그인해주세요.`);
+      clearSession();
+      navigate("/login", { replace: true });
       setCurrentPw("");
       setNewPw("");
     } catch (e) {
@@ -235,6 +256,7 @@ function MyPage() {
       setPhoneVerified(!!data.phoneVerified);
       setVerifiedPhone(data.verifiedPhone ?? "");
       setPhoneToVerify(data.phone ?? "");
+      setPhoneChallenge(null);
       setVerifyCode("");
 
       setMessage("추가 정보가 저장되었습니다.");
@@ -247,13 +269,13 @@ function MyPage() {
   };
 
   // ✅ (추가) 이미 인증된 번호면 요청/확인 버튼 비활성화
-  const normalizedPhoneToVerify = (phoneToVerify || "").trim();
+  const normalizedPhoneToVerify = normalizePhone(phoneToVerify);
   const isAlreadyVerifiedSameNumber =
-    !!phoneVerified && !!verifiedPhone && verifiedPhone === normalizedPhoneToVerify;
+    !!phoneVerified && !!verifiedPhone && normalizePhone(verifiedPhone) === normalizedPhoneToVerify;
 
   // ✅ 휴대폰 인증 요청
   const requestPhoneVerification = async () => {
-    if (!normalizedPhoneToVerify) {
+    if (!/^010[0-9]{8}$/.test(normalizedPhoneToVerify)) {
       setMessage("휴대폰 번호를 입력해주세요.");
       return;
     }
@@ -267,7 +289,12 @@ function MyPage() {
     setBusy(true);
     setMessage("");
     try {
-      await axiosInstance.post("/user/phone/request", { phone: normalizedPhoneToVerify });
+      setPhoneChallenge(null);
+      setVerifyCode("");
+      const res = await axiosInstance.post("/user/phone/request", { phone: normalizedPhoneToVerify });
+      setPhoneChallenge({ id: res.data.challengeId, phone: normalizedPhoneToVerify,
+        expiresAt: Date.now() + res.data.expiresInSeconds * 1000 });
+      setResendAt(Date.now() + res.data.resendAfterSeconds * 1000);
       setMessage("인증번호를 발송했습니다.");
     } catch (e) {
       const serverMsg = e?.response?.data;
@@ -279,7 +306,7 @@ function MyPage() {
 
   // ✅ 휴대폰 인증 확인
   const confirmPhoneVerification = async () => {
-    if (!verifyCode.trim()) {
+    if (!/^[0-9]{6}$/.test(verifyCode.trim()) || !phoneChallenge || Date.now() >= phoneChallenge.expiresAt) {
       setMessage("인증번호를 입력해주세요.");
       return;
     }
@@ -293,7 +320,11 @@ function MyPage() {
     setBusy(true);
     setMessage("");
     try {
-      const res = await axiosInstance.post("/user/phone/verify", { code: verifyCode.trim() });
+      const res = await axiosInstance.post("/user/phone/verify", {
+        code: verifyCode.trim(), phone: phoneChallenge.phone, challengeId: phoneChallenge.id,
+      });
+      setPhoneChallenge(null);
+      setVerifyCode("");
       const msg = typeof res.data === "string" ? res.data : "휴대폰 인증 완료";
       setMessage(msg);
 
@@ -362,13 +393,16 @@ function MyPage() {
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("nickname");
-    navigate("/login", { replace: true });
+  const logout = async () => {
+    try {
+      await logoutApi();
+      navigate("/login", { replace: true });
+    } catch {
+      window.alert("서버 로그아웃에 실패했습니다. 다시 시도해주세요.");
+    }
   };
 
-  const profileSrc = profileImage ? `${API_BASE}${profileImage}` : "";
+  const profileSrc = profileImageUrl(profileImage, axiosInstance.defaults?.baseURL);
 
   return (
     <div className="ui-page my-page">
@@ -385,7 +419,7 @@ function MyPage() {
                 홈
               </button>
               <button className="ui-btn ui-btn--ghost my-small-btn" onClick={logout}>
-                로그아웃
+                모든 기기 로그아웃
               </button>
             </div>
           </div>
@@ -400,7 +434,7 @@ function MyPage() {
 
             <div className="my-profile-actions">
               <label className={`my-file ${busy ? "disabled" : ""}`}>
-                <input type="file" accept="image/*" onChange={handleImageUpload} disabled={busy} />
+                <input type="file" accept="image/jpeg,image/png" onChange={handleImageUpload} disabled={busy} />
                 프로필 이미지 업로드
               </label>
 
@@ -572,12 +606,12 @@ function MyPage() {
             <div className="my-block-title">휴대폰 인증</div>
 
             <div className="ui-row">
-              <input className="ui-input" placeholder="휴대폰 번호" value={phoneToVerify} onChange={(e) => setPhoneToVerify(e.target.value)} disabled={busy} />
+              <input className="ui-input" placeholder="휴대폰 번호" value={phoneToVerify} onChange={(e) => { setPhoneToVerify(e.target.value); setPhoneChallenge(null); setVerifyCode(""); }} disabled={busy} />
               <button
                 className="ui-btn ui-btn--ghost"
                 type="button"
                 onClick={requestPhoneVerification}
-                disabled={busy || isAlreadyVerifiedSameNumber}
+                disabled={busy || isAlreadyVerifiedSameNumber || phoneNow < resendAt}
                 title={isAlreadyVerifiedSameNumber ? "이미 인증된 번호입니다." : "인증번호 요청"}
               >
                 인증번호 요청
@@ -596,7 +630,7 @@ function MyPage() {
                 className="ui-btn ui-btn--primary"
                 type="button"
                 onClick={confirmPhoneVerification}
-                disabled={busy || isAlreadyVerifiedSameNumber}
+                disabled={busy || isAlreadyVerifiedSameNumber || !phoneChallenge}
                 title={isAlreadyVerifiedSameNumber ? "이미 인증된 번호입니다." : "인증 완료"}
               >
                 인증 완료

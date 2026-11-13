@@ -22,12 +22,12 @@ axiosInstance.interceptors.response.use(
     // - 회원가입 단계는 토큰이 없거나(정상) /public이 permitAll이라야 함
     const skipAuthExpired =
       url.startsWith("/public/") ||
-      url.startsWith("/users") ||
-      url.startsWith("/login") ||
+      url.split("?")[0] === "/users" ||
+      url.split("?")[0] === "/login" ||
       url.startsWith("/users/check-email") ||
       url.startsWith("/users/check-nickname");
 
-    if (!skipAuthExpired && (status === 401 || status === 403)) {
+    if (!skipAuthExpired && status === 401) {
       localStorage.removeItem("token");
 
       window.dispatchEvent(

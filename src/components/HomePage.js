@@ -1,3 +1,4 @@
+import { logoutApi } from "../api/authApi";
 import React, { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./HomePage.css";
@@ -10,6 +11,7 @@ import {
   searchContents,
   getContentDetail,
 } from "../api/contentApi";
+import { useRecommendationImpressions } from "../api/useRecommendationImpressions";
 import { recommendApi } from "../api/recommendApi";
 import { interactionApi } from "../api/interactionApi";
 
@@ -211,7 +213,7 @@ function HomePage() {
         getTrending(60),
         getNewReleases(24),
         getTopRated(24),
-        recommendApi.forYouReason(20),
+        recommendApi.forYouReason(12),
       ]);
 
       const trending = (trendingRaw || []).map(normalizeItem);
@@ -238,9 +240,15 @@ function HomePage() {
     if (!searchMode) loadContents();
   }, [loadContents, searchMode]);
 
-  const logout = () => {
-    localStorage.removeItem("token");
-    navigate("/login", { replace: true });
+  const reportImpression = useRecommendationImpressions([rows, hero, searchMode, showOnboarding, modalItem], !showOnboarding && !modalItem);
+
+  const logout = async () => {
+    try {
+      await logoutApi();
+      navigate("/login", { replace: true });
+    } catch {
+      window.alert("서버 로그아웃에 실패했습니다. 다시 시도해주세요.");
+    }
   };
 
   // =========================
@@ -307,6 +315,7 @@ function HomePage() {
     // 1) 추천 클릭 로그 (forYou인 경우만)
     try {
       if (item.recommendLogId) {
+        await reportImpression(item.recommendLogId);
         await recommendApi.click(item.recommendLogId);
       }
     } catch (e) {}
@@ -400,7 +409,7 @@ function HomePage() {
             마이페이지
           </button>
           <button className="ghost-btn" onClick={logout} type="button">
-            로그아웃
+            모든 기기 로그아웃
           </button>
         </div>
       </header>
@@ -542,6 +551,7 @@ function HomePage() {
       {hero && (
         <section
           className="hero"
+          data-recommend-log-id={hero.recommendLogId || undefined}
           style={{
             backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.95)), url(${hero.backdropUrl})`,
           }}
@@ -620,6 +630,7 @@ function HomePage() {
                   <button
                     key={`${row.key}-${item.id}-${item.recommendLogId ?? "na"}`}
                     className="card"
+                    data-recommend-log-id={item.recommendLogId || undefined}
                     onClick={() => onCardClick(item)}
                     type="button"
                   >

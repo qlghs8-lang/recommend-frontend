@@ -38,8 +38,8 @@ export async function requestPhoneVerification(phone) {
   return axiosInstance.post("/user/phone/request", { phone });
 }
 
-export async function verifyPhoneCode(code) {
-  const res = await axiosInstance.post("/user/phone/verify", { code });
+export async function verifyPhoneCode(phone, challengeId, code) {
+  const res = await axiosInstance.post("/user/phone/verify", { phone, challengeId, code });
   return res.data;
 }
 
