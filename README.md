@@ -1,70 +1,50 @@
-# Getting Started with Create React App
+# Recommend Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+영화·TV 콘텐츠 추천 서비스의 React 웹 클라이언트입니다. React 19, React Router 7, Axios, react-scripts 5를 사용합니다.
 
-## Available Scripts
+## 추가 작업 정리 (2026-11-16)
 
-In the project directory, you can run:
+- 인증 오류 401과 권한·입력 오류를 구분하여 403/409 등에서 불필요한 로그아웃을 방지합니다.
+- 모든 기기 로그아웃은 서버 토큰 폐기를 기다린 후 로컬 인증 정보를 정리합니다. 비밀번호 변경 성공 후 재로그인합니다.
+- 회원가입·마이페이지 휴대폰 인증에 요청자 토큰, challenge, 일회성 티켓 계약을 반영했습니다.
+- 프로필 이미지 URL에도 API 기본 주소를 사용합니다.
+- 홈 카드·히어로가 50% 이상 보일 때 실제 추천 노출을 보고하고 중복 요청을 제어합니다.
+- 관리자 통계에서 고유 클릭 CTR과 반복 클릭 수를 구분합니다.
+- 인증·휴대폰 인증·이미지 URL·추천 노출 회귀 테스트와 Jest 모듈 설정을 추가했습니다.
 
-### `npm start`
+위 기능 코드는 기존 로컬 커밋에 포함되어 있으며 이번 작업에서는 원격 변경을 통합하고 README를 정리합니다.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## 실행
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```powershell
+npm ci
+npm start
+```
 
-### `npm test`
+기본 웹 주소는 `http://localhost:3000`, API 주소는 `http://localhost:8080`입니다. API 주소를 변경하려면 `.env.local`에 다음 값을 설정하고 개발 서버 또는 빌드를 다시 시작하세요.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+```dotenv
+REACT_APP_API_BASE_URL=http://localhost:8080
+```
 
-### `npm run build`
+프런트 환경변수는 빌드 결과에 포함되므로 비밀 키를 넣지 않습니다. 백엔드 CORS에도 웹 클라이언트 주소가 허용되어 있어야 합니다.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+## 검증 결과
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+2026-11-16 실행 결과:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+| 명령 | 결과 |
+|---|---|
+| `npm.cmd test -- --watchAll=false --runInBand` | 6개 스위트, 27개 테스트 통과 |
+| `npm.cmd run build` | production build 성공 |
 
-### `npm run eject`
+빌드에서 Browserslist 데이터가 오래되었다는 경고와 Node의 `fs.F_OK` 사용 중단 경고가 발생했습니다. 브라우저 전체 E2E와 운영 배포는 이번 검증에 포함하지 않았습니다.
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## 백엔드 연동 시 참고
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+- 새 JWT 형식 적용 후 기존 토큰은 거부되므로 다시 로그인해야 합니다.
+- 실제 SMS 발송은 프로젝트 범위에서 제외되어 기본 발송 요청은 503을 반환합니다. 자동화 테스트는 SMS 대역을 사용합니다.
+- 추천 후보 생성과 실제 노출은 별도입니다. 노출·클릭 API 및 토큰 버전 스키마가 반영된 백엔드를 함께 사용하세요.
+- AI 채팅은 아직 구현되지 않았습니다.
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+[백엔드 작업 정리 및 API 계약](https://github.com/qlghs8-lang/recommend-backend#readme)
