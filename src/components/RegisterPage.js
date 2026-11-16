@@ -25,12 +25,12 @@ function RegisterPage() {
   const [nicknameMsg, setNicknameMsg] = useState("");
   const [nicknameChecked, setNicknameChecked] = useState(false);
 
-  // ✅ 선택 입력
+  // 선택 입력
   const [realName, setRealName] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("");
 
-  // ✅ 휴대폰 인증
+  // 휴대폰 인증
   const [phone, setPhone] = useState("");
   const [phoneCode, setPhoneCode] = useState("");
   const [phoneMsg, setPhoneMsg] = useState("");
@@ -282,7 +282,7 @@ function RegisterPage() {
 
         {errorMsg && <div className="auth-alert">{errorMsg}</div>}
 
-        {/* ✅ 필수 입력 */}
+        {/* 필수 입력 */}
         <div className="auth-section">
           <div className="section-head">
             <div className="section-title">필수 정보</div>
@@ -380,7 +380,7 @@ function RegisterPage() {
           </div>
         </div>
 
-        {/* ✅ 선택 입력(토글) */}
+        {/* 선택 입력(토글) */}
         <div className="auth-section">
           <div className="section-head">
             <div className="section-title">선택 정보</div>
