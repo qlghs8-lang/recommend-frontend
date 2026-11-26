@@ -11,6 +11,7 @@ import CompletePage from "./components/CompletePage";
 import HomePage from "./components/HomePage";
 import MyPage from "./components/MyPage";
 import AdminPage from "./components/AdminPage";
+import ChatPage from "./components/ChatPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 function App() {
@@ -30,6 +31,15 @@ function App() {
           element={
             <ProtectedRoute>
               <HomePage />
+            </ProtectedRoute>
+          }
+        />
+
+        <Route
+          path="/chat"
+          element={
+            <ProtectedRoute>
+              <ChatPage />
             </ProtectedRoute>
           }
         />

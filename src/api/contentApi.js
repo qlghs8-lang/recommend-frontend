@@ -16,8 +16,8 @@ export async function getTopRated(size = 10) {
 }
 
 // 상세 조회
-export async function getContentDetail(id) {
-  const res = await axiosInstance.get(`/contents/${id}`);
+export async function getContentDetail(id, signal) {
+  const res = await axiosInstance.get(`/contents/${id}`, { signal, timeout: 15000 });
   return res.data;
 }
 

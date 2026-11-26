@@ -14,6 +14,8 @@ import {
 import { useRecommendationImpressions } from "../api/useRecommendationImpressions";
 import { recommendApi } from "../api/recommendApi";
 import { interactionApi } from "../api/interactionApi";
+import CatalogCredits from "./CatalogCredits";
+import ContentDetailModal from "./ContentDetailModal";
 
 const BASE_GENRES = [
   { key: "action", label: "Action" },
@@ -380,6 +382,9 @@ function HomePage() {
       {/* Header */}
       <header className="home-header">
         <div className="home-header-right">
+          <button className="ghost-btn" onClick={() => navigate("/chat")} type="button">
+            AI 채팅
+          </button>
           <button className="ghost-btn" onClick={() => navigate("/mypage")} type="button">
             마이페이지
           </button>
@@ -621,65 +626,11 @@ function HomePage() {
           ))}
       </main>
 
-      {/* Modal */}
-      {modalItem && (
-        <div className="modal-backdrop" onClick={closeModal} role="presentation">
-          <div className="modal" onClick={(e) => e.stopPropagation()} role="presentation">
-            <h2 style={{ marginTop: 0 }}>{modalItem.title}</h2>
+      <CatalogCredits />
 
-            <div style={{ opacity: 0.85, marginTop: 6, fontSize: 13 }}>
-              {modalItem.type ? <span>{modalItem.type}</span> : null}
-              {modalItem.releaseDate ? <span> · {String(modalItem.releaseDate)}</span> : null}
-              {modalItem.genres ? <span> · {modalItem.genres}</span> : null}
-              {modalItem.rating !== "-" ? (
-                <span>
-                  {" "}
-                  · ⭐ {modalItem.rating}
-                  {modalItem.ratingCount != null ? ` (${modalItem.ratingCount})` : ""}
-                </span>
-              ) : null}
-              {modalItem.viewCount != null ? <span> · 👀 {modalItem.viewCount}</span> : null}
-            </div>
-
-            {modalItem.reason ? (
-              <div style={{ marginTop: 10, opacity: 0.9, fontSize: 13 }}>
-                <b>추천 이유</b>: {modalItem.reason}
-                {modalItem.source ? (
-                  <span style={{ opacity: 0.7 }}> ({modalItem.source})</span>
-                ) : null}
-              </div>
-            ) : null}
-
-            <p style={{ marginTop: 12 }}>{modalItem.overview || "-"}</p>
-
-            <div className="modal-actions">
-              <button
-                className={interactionState.liked ? "primary-btn" : "secondary-btn"}
-                onClick={toggleLike}
-                type="button"
-              >
-                👍 좋아요
-              </button>
-
-              <button
-                className={interactionState.disliked ? "primary-btn" : "secondary-btn"}
-                onClick={toggleDislike}
-                type="button"
-              >
-                👎 싫어요
-              </button>
-
-              <button
-                className={interactionState.bookmarked ? "primary-btn" : "secondary-btn"}
-                onClick={toggleBookmark}
-                type="button"
-              >
-                ⭐ 찜
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {modalItem && <ContentDetailModal item={modalItem} onClose={closeModal}
+        interactionState={interactionState} onLike={toggleLike}
+        onDislike={toggleDislike} onBookmark={toggleBookmark} />}
     </div>
   );
 }
