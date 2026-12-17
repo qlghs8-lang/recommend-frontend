@@ -1,3 +1,4 @@
+import {Entrance, Icon} from "./Cinema";
 import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { loginApi } from "../api/authApi";
@@ -44,7 +45,12 @@ function LoginPage() {
     redirectByRole();
   }, [navigate]);
 
-  const handleLogin = async () => {
+  const [visible,setVisible]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const handleLogin = async (event) => {
+    event.preventDefault();
+    if (busy || !email || !password) return;
+    setBusy(true);
     try {
       setMsg("");
 
@@ -65,23 +71,17 @@ function LoginPage() {
       localStorage.removeItem("token");
       localStorage.removeItem("role");
       setMsg("로그인 실패. 이메일 혹은 비밀번호를 확인하세요.");
+    } finally { setBusy(false);
     }
   };
 
   return (
-    <div className="ui-page login-page">
-      <div className="ui-shell">
-        <div className="ui-brand">🎬 Recommend</div>
-
-        <div className="ui-card">
-          <h2 className="ui-title">로그인</h2>
-          <p className="ui-desc">계정으로 로그인하면 추천 홈으로 이동합니다.</p>
-
-          <div className="ui-field">
+    <Entrance>
+      <h1>로그인</h1><form onSubmit={handleLogin}><div className="ui-field">
             <div className="ui-label">이메일</div>
             <input
               className="ui-input"
-              placeholder="test@test.com"
+              aria-label="이메일" placeholder="name@example.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
@@ -92,41 +92,30 @@ function LoginPage() {
             <div className="ui-label">비밀번호</div>
             <input
               className="ui-input"
-              placeholder="비밀번호"
-              type="password"
+              aria-label="비밀번호" placeholder="비밀번호"
+              type={visible?"text":"password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               autoComplete="current-password"
-              onKeyDown={(e) => {
-                if (e.key === "Enter") handleLogin();
-              }}
-            />
+              />
+            <button className="reveal" type="button" aria-label={visible?"비밀번호 숨기기":"비밀번호 표시"} aria-pressed={visible} onClick={()=>setVisible(!visible)}><Icon name="eye"/></button>
           </div>
-
           <div className="login-actions">
             <button
-              type="button"
+              type="submit"
               className="ui-btn ui-btn--primary"
-              onClick={handleLogin}
-              disabled={!email || !password}
+
+              disabled={busy || !email || !password}
               title={!email || !password ? "이메일/비밀번호를 입력하세요" : ""}
             >
-              로그인
+              {busy?"로그인 중…":"로그인"}
             </button>
 
-            <button className="ui-btn ui-btn--ghost" onClick={() => navigate("/terms")}>
-              회원가입
-            </button>
-
-            <button className="ui-btn ui-btn--soft" onClick={() => navigate("/")}>
-              메인으로
-            </button>
+            <p>아직 계정이 없으신가요? <button type="button" onClick={() => navigate("/terms")}>회원가입</button></p>
           </div>
 
-          {msg && <p className="ui-msg ui-msg--error">{msg}</p>}
-        </div>
-      </div>
-    </div>
+          {msg && <p role="alert" className="ui-msg ui-msg--error">{msg}</p>}</form>
+    </Entrance>
   );
 }
 

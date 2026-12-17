@@ -1,3 +1,4 @@
+import {Entrance} from "./Cinema";
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/ui.css";
@@ -8,17 +9,8 @@ function MainPage() {
   const token = localStorage.getItem("token");
 
   return (
-    <div className="ui-page main-page">
-      <div className="ui-shell">
-        <div className="ui-brand">🎬 Recommend</div>
-
-        <div className="ui-card">
-          <h1 className="ui-title">영화 · 도서 추천 개인 프로젝트</h1>
-          <p className="ui-desc">
-            개인화 추천(For You)
-          </p>
-
-          <div className="main-actions">
+    <Entrance landing>
+      <small>MOVIES　/　TV</small><h1>오늘은 어떤 이야기에<br/>빠져볼까요?</h1><p>취향에 맞는 영화와 시리즈를 만나보세요.<br/>AI 채팅에서 지금 보고 싶은 분위기를 말해도 좋아요.</p><div className="main-actions">
             {token ? (
               <button className="ui-btn ui-btn--primary" onClick={() => navigate("/home")}>
                 홈으로 이동
@@ -34,9 +26,7 @@ function MainPage() {
               </>
             )}
           </div>
-        </div>
-      </div>
-    </div>
+    </Entrance>
   );
 }
 

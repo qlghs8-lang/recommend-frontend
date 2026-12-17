@@ -2,7 +2,7 @@
 import axios from "axios";
 
 const axiosInstance = axios.create({
-  baseURL: process.env.REACT_APP_API_BASE_URL || "http://localhost:8080",
+  baseURL: process.env.REACT_APP_API_BASE_URL ?? "http://localhost:8080",
   headers: { "Content-Type": "application/json" },
 });
 
@@ -26,7 +26,10 @@ axiosInstance.interceptors.response.use(
       url.startsWith("/users/check-email") ||
       url.startsWith("/users/check-nickname");
 
-    if (!skipAuthExpired && status === 401) {
+    // A delayed response must only expire the credential used by that request.
+    const token = localStorage.getItem("token");
+    const sentAuthorization = error?.config?.headers?.Authorization;
+    if (!skipAuthExpired && status === 401 && token && sentAuthorization === `Bearer ${token}`) {
       localStorage.removeItem("token");
 
       window.dispatchEvent(

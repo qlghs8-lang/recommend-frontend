@@ -1,3 +1,4 @@
+import {Entrance} from "./Cinema";
 import React, { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "../styles/ui.css";
@@ -75,21 +76,8 @@ function TermsPage() {
   };
 
   return (
-    <div className="ui-page auth-terms">
-      <div className="ui-shell">
-        <div className="ui-brand">🎬 Recommend</div>
-
-        <div className="ui-card">
-          <div className="ui-steps">
-            <span className="active">① 약관동의</span>
-            <span>② 정보입력</span>
-            <span>③ 가입완료</span>
-          </div>
-
-          <h2 className="ui-title">약관동의</h2>
-          <p className="ui-desc">필수 약관에 동의해야 가입을 진행할 수 있습니다.</p>
-
-          <div className="ui-box auth-all">
+    <Entrance step={1}>
+      <div className="ui-box auth-all">
             <label className="auth-check">
               <input
                 type="checkbox"
@@ -151,12 +139,10 @@ function TermsPage() {
             )}
 
             <button className="ui-btn ui-btn--ghost" onClick={() => navigate("/login")}>
-              로그인으로
+              로그인으로 돌아가기
             </button>
           </div>
-        </div>
-      </div>
-    </div>
+    </Entrance>
   );
 }
 

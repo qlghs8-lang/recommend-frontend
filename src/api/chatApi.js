@@ -3,6 +3,10 @@ import axiosInstance from "./axiosInstance";
 export const CHAT_MAX_INPUT_CHARS = 2000;
 
 const options = signal => ({ signal, timeout: 65000 });
+// Client-observed failures only; never attach raw payloads, credentials or provider exceptions.
+export const chatClientError = code => Object.assign(new Error(
+  code === "CHAT_RESPONSE_INVALID" ? "Invalid chat response" : "Chat stream failed"
+), { code });
 export async function listChatRooms(signal, before) {
   return (await axiosInstance.get("/api/chat/rooms", { ...options(signal), params: { before } })).data;
 }
@@ -18,7 +22,7 @@ export async function sendRoomMessage(roomId, message, signal) {
   if (!Array.isArray(data?.messages) || data.messages.length !== 2
       || data.messages[0]?.role !== "user" || data.messages[1]?.role !== "assistant"
       || data.messages.some(item => typeof item.text !== "string") || !data.room?.id) {
-    throw new Error("Invalid chat response");
+    throw chatClientError("CHAT_RESPONSE_INVALID");
   }
   return data;
 }
@@ -35,7 +39,7 @@ export async function sendChatMessage(message, signal) {
   );
   if (typeof data?.message !== "string" || !data.message.trim()
       || typeof data.catalogGrounded !== "boolean") {
-    throw new Error("Invalid chat response");
+    throw chatClientError("CHAT_RESPONSE_INVALID");
   }
   return data;
 }
@@ -59,8 +63,16 @@ export function chatErrorMessage(error) {
     case 503: return "지금은 AI 채팅을 이용할 수 없습니다. 잠시 후 다시 시도해 주세요.";
     case 504: return "답변 대기 시간이 초과되었습니다. 잠시 후 다시 전송해 주세요.";
     default:
-      return error?.code === "ECONNABORTED"
-        ? "답변 대기 시간이 초과되었습니다. 잠시 후 다시 전송해 주세요."
-        : "답변을 받지 못했습니다. 연결 상태를 확인한 뒤 다시 전송해 주세요.";
+      switch (error?.code) {
+        case "ECONNABORTED": return "답변 대기 시간이 초과되었습니다. 잠시 후 다시 전송해 주세요.";
+        case "CHAT_RESPONSE_INVALID":
+        case "CHAT_STREAM_INVALID": return "서버 응답 형식을 확인할 수 없습니다. 대화 기록을 먼저 확인해 주세요.";
+        case "CHAT_STREAM_INCOMPLETE":
+        case "CHAT_STREAM_INTERRUPTED": return "완료된 답변을 확인하기 전에 전송이 중단됐습니다. 저장 여부는 대화 기록에서 확인해 주세요.";
+        case "CHAT_STREAM_LIMIT": return "답변 전송이 허용된 크기를 넘어 중단됐습니다. 대화 기록을 먼저 확인해 주세요.";
+        case "ERR_NETWORK":
+        case "CHAT_CONNECTION_UNCONFIRMED": return "서버와의 통신을 완료하지 못했습니다. 원인은 아직 확인되지 않았습니다. 대화 기록을 확인한 뒤 다시 시도해 주세요.";
+        default: return "대화 요청을 완료하지 못했습니다. 대화 기록을 확인한 뒤 다시 시도해 주세요.";
+      }
   }
 }

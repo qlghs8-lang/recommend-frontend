@@ -1,5 +1,12 @@
 # Recommend Frontend
 
+## 같은 주소로 실행하는 배포 데모 (2026-12-11)
+
+Dockerfile과 nginx 구성을 추가했습니다. 백엔드 저장소의 `python scripts/demo.py init/check/up/verify/down` 명령으로 웹·API·별도 MySQL을 실행합니다. 기본 주소는 `http://127.0.0.1:8088`이며 자세한 명령과 서버 키/데모 계정 설정은 백엔드 `docs/AI_DEMO_DEPLOY_2026-12-11.md`를 따릅니다.
+
+이미지 빌드는 REACT_APP_API_BASE_URL을 빈 값으로 설정해 같은 출처 API를 사용합니다. 개발 환경에서 변수가 없으면 기존 localhost:8080을 사용합니다. `/login` 화면과 POST 로그인 API를 구분하고, SSE 프록시 버퍼링을 끕니다. 현재 채팅은 진행 상태·검증 후 완성 답변과 서버 중단 요청을 지원하며, 원격 생성/과금 취소를 보장하지 않습니다. 아래 Phase별 검증 수치와 전송 방식 설명은 과거 기록입니다.
+
+
 영화·TV 콘텐츠 추천 서비스의 React 웹 클라이언트입니다. React 19, React Router 7, Axios, react-scripts 5를 사용합니다.
 
 ## 추가 작업 정리 (2026-11-16)

@@ -1,3 +1,4 @@
+import {Header,Icon} from "./Cinema";
 import { logoutApi, clearSession } from "../api/authApi";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -403,35 +404,18 @@ function MyPage() {
 
   const profileSrc = profileImageUrl(profileImage, axiosInstance.defaults?.baseURL);
 
+  const [section,select]=useState(0);
+  const menus=["내 프로필","비밀번호 변경","추가 정보","휴대폰 인증","회원 탈퇴"];
   return (
-    <div className="ui-page my-page">
-      <div className="ui-shell">
-        <div className="ui-brand">🎬 Recommend</div>
-
-        <div className="ui-card">
-          <div className="my-header">
-            <h2 className="ui-title" style={{ margin: 0 }}>
-              마이페이지
-            </h2>
-            <div className="my-header-actions">
-              <button className="ui-btn ui-btn--ghost my-small-btn" onClick={() => navigate("/home")}>
-                홈
-              </button>
-              <button className="ui-btn ui-btn--ghost my-small-btn" onClick={logout}>
-                모든 기기 로그아웃
-              </button>
-            </div>
-          </div>
-
-          <p className="ui-desc">프로필/닉네임/비밀번호/선택정보(휴대폰 인증)를 관리할 수 있습니다.</p>
-
-          {/* Profile */}
-          <div className="my-profile">
+    <div className="cinema my-page">
+      <Header logout={logout}/>
+      <div className="profile-banner">
+        <div className="my-profile">
             <div className="my-avatar">
-              {profileSrc ? <img src={profileSrc} alt="profile" /> : <div className="my-avatar-fallback">🙂</div>}
+              {profileSrc ? <img src={profileSrc} alt="profile" /> : <div className="my-avatar-fallback"><Icon name="person"/></div>}
             </div>
 
-            <div className="my-profile-actions">
+            <div><h2>{nickname}님</h2>{email}</div><div className="my-profile-actions">
               <label className={`my-file ${busy ? "disabled" : ""}`}>
                 <input type="file" accept="image/jpeg,image/png" onChange={handleImageUpload} disabled={busy} />
                 프로필 이미지 업로드
@@ -445,7 +429,10 @@ function MyPage() {
             </div>
           </div>
 
-          <div className="ui-divider" />
+          </div>
+      <div className="account-layout">
+        <nav>{menus.map((label,i)=><button key={label} aria-label={label+" 메뉴"} aria-current={section===i?"page":undefined} onClick={()=>{select(i);setMessage("")}}><Icon name={["person","lock","card","phone","bin"][i]}/>{label}</button>)}</nav>
+        <main><div hidden={section!==0}><h2>내 프로필</h2>
 
           {/* Info */}
           <div className="my-info">
@@ -465,7 +452,22 @@ function MyPage() {
 
           <div className="ui-divider" />
 
+          {/* Nickname */}
           <div className="my-block">
+            <div className="my-block-title">닉네임 변경</div>
+            <div className="ui-row">
+              <input className="ui-input" value={newNickname} onChange={(e) => setNewNickname(e.target.value)} placeholder="새 닉네임" disabled={busy} />
+              <button className="ui-btn ui-btn--primary" onClick={handleUpdateNickname} disabled={busy}>
+                저장
+              </button>
+            </div>
+            <p className="ui-msg">저장하면 즉시 반영됩니다.</p>
+          </div>
+
+          <div className="ui-divider" />
+
+          {/* Password */}
+                    <div className="my-block">
             <div className="my-block-title">
               선호 장르 설정{" "}
               {onboardingDone ? (
@@ -476,7 +478,7 @@ function MyPage() {
             </div>
 
             <p className="ui-msg" style={{ marginTop: 6 }}>
-              최소 3개 이상 선택하면 For You 추천에 반영됩니다.
+              3개 이상 선택하면 맞춤 추천에 반영됩니다.
             </p>
 
             <div className="onb-chips" style={{ marginTop: 10, display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -491,16 +493,8 @@ function MyPage() {
                     onClick={() => toggleGenre(key)}
                     disabled={onbBusy}
                     title={key}
-                    style={{
-                      padding: "8px 10px",
-                      borderRadius: 999,
-                      border: "1px solid rgba(255,255,255,0.18)",
-                      background: active ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.06)",
-                      color: "white",
-                      cursor: onbBusy ? "not-allowed" : "pointer",
-                    }}
-                  >
-                    {key}
+                    aria-pressed={active}>
+                    {active && <Icon name="check"/>}{key}
                   </button>
                 );
               })}
@@ -525,21 +519,7 @@ function MyPage() {
 
           <div className="ui-divider" />
 
-          {/* Nickname */}
-          <div className="my-block">
-            <div className="my-block-title">닉네임 변경</div>
-            <div className="ui-row">
-              <input className="ui-input" value={newNickname} onChange={(e) => setNewNickname(e.target.value)} placeholder="새 닉네임" disabled={busy} />
-              <button className="ui-btn ui-btn--primary" onClick={handleUpdateNickname} disabled={busy}>
-                저장
-              </button>
-            </div>
-            <p className="ui-msg">저장하면 즉시 반영됩니다.</p>
-          </div>
-
-          <div className="ui-divider" />
-
-          {/* Password */}
+          </div><div hidden={section!==1}>
           <div className="my-block">
             <div className="my-block-title">비밀번호 변경</div>
 
@@ -558,6 +538,7 @@ function MyPage() {
 
           <div className="ui-divider" />
 
+          </div><div hidden={section!==2}>
           <div className="my-block">
             <div className="my-block-title">추가 정보(선택)</div>
 
@@ -599,6 +580,7 @@ function MyPage() {
           <div className="ui-divider" />
 
           {/* Phone Verification */}
+          </div><div hidden={section!==3}>
           <div className="my-block">
             <div className="my-block-title">휴대폰 인증</div>
 
@@ -638,6 +620,7 @@ function MyPage() {
           <div className="ui-divider" />
 
           {/* Danger */}
+          </div><div hidden={section!==4}>
           <div className="my-block">
             <div className="my-block-title">회원 탈퇴</div>
             <button className="ui-btn ui-btn--ghost my-danger" onClick={handleDeleteUser} disabled={busy}>
@@ -646,12 +629,12 @@ function MyPage() {
             <p className="ui-msg ui-msg--error">탈퇴는 되돌릴 수 없습니다.</p>
           </div>
 
-          {message && (
+          </div>{message && (
             <p className={`ui-msg ${message.includes("실패") || message.includes("오류") ? "ui-msg--error" : ""}`}>
               {message}
             </p>
           )}
-        </div>
+        </main>
       </div>
     </div>
   );

@@ -1,7 +1,8 @@
 import { logoutApi } from "../api/authApi";
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import "./HomePage.css";
+import {Header,Art,Icon} from "./Cinema";
 
 import axiosInstance from "../api/axiosInstance";
 import {
@@ -42,7 +43,25 @@ function HomePage() {
   const navigate = useNavigate();
 
   const [nickname, setNickname] = useState("");
-  const [hero, setHero] = useState(null);
+  const [slide,setSlide]=useState(0);
+  const [paused,pause]=useState(false);
+  const [hover,hovering]=useState(false);
+  const [popup,setPopup]=useState(()=>new URLSearchParams(window.location.search).has("search"));
+  const [term,setTerm]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [saved,setSaved]=useState({});
+  const [saving,setSaving]=useState(false);
+  const scroll=useRef(0);
+  const input=useRef();
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const dialog=useRef();
+  useEffect(()=>{
+    const element=dialog.current;
+    if(!element)return;
+    element.showModal?.();
+    return ()=>element.close?.();
+  },[showOnboarding]);
+  const [loadError,setLoadError]=useState(false);
   const [rows, setRows] = useState([]);
   const [modalItem, setModalItem] = useState(null);
 
@@ -53,7 +72,7 @@ function HomePage() {
   });
 
   // 온보딩 상태
-  const [showOnboarding, setShowOnboarding] = useState(false);
+
   const [selectedGenres, setSelectedGenres] = useState([]);
   const [onboardingMsg, setOnboardingMsg] = useState("");
   const [onboardingBusy, setOnboardingBusy] = useState(false);
@@ -74,16 +93,6 @@ function HomePage() {
   // 장르 옵션(동적)
   const [genreOptions, setGenreOptions] = useState(BASE_GENRES);
 
-  const placeholderPoster = useMemo(
-    () => "https://picsum.photos/seed/fallback-poster/260/390",
-    []
-  );
-
-  const placeholderBackdrop = useMemo(
-    () => "https://picsum.photos/seed/fallback-backdrop/1200/500",
-    []
-  );
-
   const getYear = useCallback((item) => {
     if (item?.releaseDate && typeof item.releaseDate === "string") {
       return item.releaseDate.slice(0, 4);
@@ -97,8 +106,9 @@ function HomePage() {
       title: c.title,
       year: getYear(c),
       overview: c.overview || "",
-      posterUrl: c.posterUrl || placeholderPoster,
-      backdropUrl: c.backdropUrl || placeholderBackdrop,
+      posterUrl: c.posterUrl,
+      backdropUrl: c.backdropUrl,
+      runtimeMinutes:c.runtimeMinutes, episodeRuntimeMinutes:c.episodeRuntimeMinutes,
       rating: c.rating ?? "-",
       ratingCount: c.ratingCount ?? null,
       viewCount: c.viewCount ?? null,
@@ -109,7 +119,7 @@ function HomePage() {
       source: c.source || "",
       recommendLogId: c.recommendLogId ?? null,
     }),
-    [getYear, placeholderPoster, placeholderBackdrop]
+    [getYear]
   );
 
   const prettyGenreLabel = useCallback((key) => {
@@ -208,26 +218,78 @@ function HomePage() {
       const topRated = (topRaw || []).map(normalizeItem);
       const forYou = (forYouReasonRaw.data || []).map(normalizeItem);
 
-      setHero(forYou[0] || trending[0] || newest[0] || null);
+      setSlide(0);
 
       setRows([
-        { key: "forYou", title: "For You", items: forYou.slice(0, 12), showReason: true },
+        { key: "forYou", title: "맞춤 추천", items: forYou.slice(0, 12), showReason: true },
         { key: "trending", title: "인기 급상승", items: trending.slice(0, 12), showReason: false },
         { key: "new", title: "최신 공개", items: newest.slice(0, 12), showReason: false },
         { key: "topRated", title: "평점 높은 콘텐츠", items: topRated.slice(0, 12), showReason: false },
       ]);
     } catch (e) {
       console.error("콘텐츠 로드 실패:", e);
-      setHero(null);
+      setLoadError(true);
       setRows([]);
-    }
+    } finally {setLoading(false)}
   }, [normalizeItem]);
 
   useEffect(() => {
-    if (!searchMode) loadContents();
-  }, [loadContents, searchMode]);
+    loadContents();
+  }, [loadContents]);
 
-  const reportImpression = useRecommendationImpressions([rows, hero, searchMode, showOnboarding, modalItem], !showOnboarding && !modalItem);
+  const slides=(rows.find(row=>row.items.length)?.items || []).slice(0,5);
+  const hero=slides[slide];
+  const [metadata,setMetadata]=useState({});
+  const info=metadata[hero?.id] || hero;
+  useEffect(()=>{
+    if (!hero || searchMode || hero.year || metadata[hero.id]) return;
+    let active=true;
+    getContentDetail(hero.id).then(raw=>{
+      if(active && raw?.id===hero.id)setMetadata(old=>({...old,[hero.id]:normalizeItem(raw)}));
+    }).catch(()=>{});
+    return ()=>{active=false};
+  },[hero,searchMode,metadata,normalizeItem]);
+  const stop=paused || hover || popup || searchMode || showOnboarding || !!modalItem || saving;
+  useEffect(()=>{
+    if(stop || slides.length<2 || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)return;
+    const timer=setTimeout(()=>setSlide(i=>(i+1)%slides.length),7000);
+    return ()=>clearTimeout(timer);
+  },[stop,slide,slides.length]);
+  useEffect(()=>{
+    if(!hero || searchMode || modalItem || saved[hero.id]!==undefined)return;
+    let current=true;
+    interactionApi.state(hero.id).then(({data})=>{
+      if(current)setSaved(old=>({...old,[hero.id]:data.bookmarked}));
+    }).catch(()=>{});
+    return ()=>{current=false};
+  },[hero,searchMode,modalItem,saved]);
+  useEffect(()=>{
+    if(!popup)return;
+    input.current?.focus();
+    const close=e=>{
+      if(e.key==="Escape"){
+        setPopup(false);
+        document.querySelector(".cin-head [aria-label='검색 열기']")?.focus();
+      }
+      if(e.key!=="Tab")return;
+      const controls=input.current.form.querySelectorAll("input,select,button");
+      const last=controls[controls.length-1];
+      if(e.shiftKey && document.activeElement===input.current){e.preventDefault();last.focus()}
+      else if(!e.shiftKey && document.activeElement===last){e.preventDefault();input.current.focus()}
+    };
+    document.addEventListener("keydown",close);
+    return ()=>document.removeEventListener("keydown",close);
+  },[popup]);
+  const bookmarkHero=async()=>{
+    setSaving(true);
+    try{
+      const {data}=await interactionApi.bookmark(hero.id);
+      setSaved(old=>({...old,[hero.id]:data.bookmarked}));
+    }catch{window.alert("찜을 변경하지 못했습니다.")}
+    finally{setSaving(false)}
+  };
+
+  const reportImpression = useRecommendationImpressions([rows, hero, searchMode, showOnboarding, modalItem,popup], !showOnboarding && !modalItem && !searchMode && !popup);
 
   const logout = async () => {
     try {
@@ -240,6 +302,11 @@ function HomePage() {
 
   const runSearch = useCallback(
     async (page = 0) => {
+      if(!searchMode)scroll.current=window.scrollY;
+      setPopup(false);
+      setSearchMode(true);
+      setTerm(q.trim());
+      window.scrollTo?.(0,0);
       setSearchBusy(true);
       setSearchError("");
 
@@ -249,7 +316,7 @@ function HomePage() {
           type: typeFilter || undefined,
           genre: genreFilter || undefined,
           page,
-          size: 10,
+          size: 12,
           sort: sortKey,
           direction: sortDir,
         };
@@ -262,31 +329,27 @@ function HomePage() {
 
         setSearchPageIndex(page);
         setSearchPage(normalized);
-        setSearchMode(true);
-
-        if ((normalized.content || []).length > 0) {
-          setHero(normalized.content[0]);
-        }
       } catch (e) {
-        console.error("search fail", e);
+
         setSearchError("검색에 실패했습니다.");
         setSearchPage(null);
       } finally {
         setSearchBusy(false);
       }
     },
-    [q, typeFilter, genreFilter, sortKey, sortDir, normalizeItem]
+    [searchMode,q, typeFilter, genreFilter, sortKey, sortDir, normalizeItem]
   );
 
-  const clearSearch = async () => {
+  const clearSearch = () => {
     setQ("");
     setTypeFilter("");
     setGenreFilter("");
     setSearchMode(false);
+    setSortKey("viewCount");setSortDir("desc");
     setSearchPage(null);
     setSearchError("");
     setSearchPageIndex(0);
-    await loadContents();
+    requestAnimationFrame(()=>window.scrollTo(0,scroll.current));
   };
 
   // 카드 클릭
@@ -340,6 +403,7 @@ function HomePage() {
 
   const toggleBookmark = async () => {
     const res = await interactionApi.bookmark(modalItem.id);
+    setSaved(old=>({...old,[modalItem.id]:res.data.bookmarked}));
     setInteractionState(res.data);
   };
 
@@ -374,44 +438,28 @@ function HomePage() {
     }
   };
 
-  const searchHasAny =
-    q.trim() !== "" || typeFilter !== "" || genreFilter !== "";
-
   return (
-    <div className="home-page">
-      {/* Header */}
-      <header className="home-header">
-        <div className="home-header-right">
-          <button className="ghost-btn" onClick={() => navigate("/chat")} type="button">
-            AI 채팅
-          </button>
-          <button className="ghost-btn" onClick={() => navigate("/mypage")} type="button">
-            마이페이지
-          </button>
-          <button className="ghost-btn" onClick={logout} type="button">
-            모든 기기 로그아웃
-          </button>
-        </div>
-      </header>
-
-      {/* Search Bar */}
-      <div className="home-search">
-        <div className="home-search-row">
-          <input
-            className="home-search-input"
-            placeholder="제목/줄거리로 검색 (예: dark, avengers...)"
+    <div className="cinema home-page">
+      <Header logout={logout} search={()=>searchMode?input.current.focus():setPopup(!popup)}/>
+      {popup && <div className="dim" onClick={()=>setPopup(false)}/>}
+      {(popup || searchMode) && <form className={"finder "+(popup?"popup":"")} role="search" onSubmit={e=>{e.preventDefault(); if(!searchBusy)runSearch(0)}}>
+        <div className="query"><Icon name="search"/>
+                    <input
+            ref={input} type="search" aria-label="제목 또는 줄거리 검색"
+            placeholder="제목 또는 줄거리로 검색"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />
 
+          <button type="button" aria-label="검색 종료" disabled={searchBusy} onClick={()=>popup?setPopup(false):clearSearch()}>×</button></div>
           <select
             className="home-search-select"
             value={typeFilter}
             onChange={(e) => setTypeFilter(e.target.value)}
-            title="type"
+            aria-label="콘텐츠 유형"
           >
-            <option value="">전체</option>
-            <option value="MOVIE">MOVIE</option>
+            <option value="">전체 유형</option>
+            <option value="MOVIE">영화</option>
             <option value="TV">TV</option>
           </select>
 
@@ -419,7 +467,7 @@ function HomePage() {
             className="home-search-select"
             value={genreFilter}
             onChange={(e) => setGenreFilter(e.target.value)}
-            title="genre"
+            aria-label="장르"
           >
             <option value="">장르 전체</option>
             {genreOptions.map((g) => (
@@ -433,7 +481,7 @@ function HomePage() {
             className="home-search-select"
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value)}
-            title="sort"
+            title="sort" aria-label="정렬 기준"
           >
             <option value="viewCount">조회수</option>
             <option value="releaseDate">개봉일</option>
@@ -445,40 +493,18 @@ function HomePage() {
             className="home-search-select"
             value={sortDir}
             onChange={(e) => setSortDir(e.target.value)}
-            title="direction"
+            aria-label="정렬 방향"
           >
             <option value="desc">내림차순</option>
             <option value="asc">오름차순</option>
           </select>
 
-          <button
-            className="ghost-btn"
-            type="button"
-            onClick={() => (searchHasAny ? runSearch(0) : clearSearch())}
-            disabled={searchBusy}
-          >
-            {searchHasAny ? "검색" : "초기화"}
-          </button>
-
-          {(searchMode || searchHasAny) && (
-            <button className="ghost-btn" type="button" onClick={clearSearch} disabled={searchBusy}>
-              검색 종료
-            </button>
-          )}
-        </div>
-
-        <div className="home-search-hint-slot" style={{ minHeight: 18 }}>
-          {searchBusy ? <div className="home-search-hint">검색중...</div> : null}
-          {!searchBusy && searchError ? (
-            <div className="home-search-hint error">{searchError}</div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Onboarding Modal */}
+          <button className="primary-btn" disabled={searchBusy}>검색</button>
+      </form>}
+            {/* Onboarding Modal */}
       {showOnboarding && (
-        <div className="modal-backdrop" role="presentation">
-          <div className="modal onboarding-modal" role="presentation">
+        <dialog ref={dialog} className="genre-dialog" aria-label="선호 장르 선택" onCancel={e=>e.preventDefault()}>
+          <div className="onboarding-modal">
             <h2 style={{ marginTop: 0 }}>선호 장르 선택</h2>
             <p style={{ opacity: 0.9, marginTop: 6 }}>
               최소 3개를 선택하면, 바로 개인화 추천이 시작됩니다.
@@ -492,7 +518,7 @@ function HomePage() {
                     key={g.key}
                     type="button"
                     className={`onb-chip ${active ? "active" : ""}`}
-                    onClick={() => toggleGenre(g.key)}
+                    aria-pressed={active} onClick={() => toggleGenre(g.key)}
                     disabled={onboardingBusy}
                     title={g.key}
                   >
@@ -523,61 +549,40 @@ function HomePage() {
               </p>
             )}
           </div>
+        </dialog>
+      )}
+
+      {loading && !searchMode && <div role="status" className="skeleton">작품을 불러오는 중…</div>}
+      {loadError && !searchMode && <p role="alert" className="notice">콘텐츠를 불러오지 못했습니다. <button onClick={()=>{setLoadError(false);setLoading(true);loadContents()}}>다시 시도</button></p>}
+      {hero && !searchMode && <section className="feature" data-recommend-log-id={hero.recommendLogId || undefined}
+        onMouseEnter={()=>hovering(true)} onMouseLeave={()=>hovering(false)}
+        onFocus={e=>{if(!e.target.closest(".dots"))pause(true)}} onTouchStart={()=>pause(true)}>
+        <div className="feature-image" key={hero.id}><Art item={hero} eager/></div>
+        <div className="feature-text">
+          <small>TODAY’S PICK</small>
+          <h1>{hero.title}</h1>
+          {[info.year,hero.genres, duration(info)].filter(Boolean).join("　·　")}
+          <p>{hero.overview}</p>
+          <button className="primary-btn" onClick={()=>onCardClick(hero)}>상세 정보　›</button>
+          {!modalItem && <button className="save" aria-pressed={!!saved[hero.id]} disabled={saving} onClick={bookmarkHero}>{saved[hero.id]?"✓":"＋"} 찜</button>}
         </div>
-      )}
-
-      {/* Hero */}
-      {hero && (
-        <section
-          className="hero"
-          data-recommend-log-id={hero.recommendLogId || undefined}
-          style={{
-            backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.95)), url(${hero.backdropUrl})`,
-          }}
-        >
-          <div className="hero-content">
-            <div className="hero-badge">
-              {searchMode ? "검색 결과" : nickname ? `${nickname}님을 위한 추천` : "추천"}
-            </div>
-            <h1 className="hero-title">{hero.title}</h1>
-            <p className="hero-overview">{hero.overview}</p>
-          </div>
-        </section>
-      )}
-
-      {/* Main */}
-      <main className="rows">
-        {/* ✅ Search Results (10개 페이징) */}
-        {searchMode && (
-          <section className="row">
-            <div className="row-title">
-              검색 결과{" "}
-              <span style={{ opacity: 0.7, fontSize: 13, marginLeft: 8 }}>
-                {searchPage?.totalElements ?? 0}개
-              </span>
-            </div>
-
-            <div className="row-track">
-              {(searchPage?.content || []).map((item) => (
-                <button
-                  key={`search-${item.id}`}
-                  className="card"
-                  onClick={() => onCardClick(item)}
-                  type="button"
-                >
-                  <div className="card-media">
-                    <img className="card-img" src={item.posterUrl} alt={item.title} />
-                  </div>
-                </button>
-              ))}
-
-              {!searchBusy && (!searchPage?.content || searchPage.content.length === 0) && (
-                <div style={{ padding: 12, opacity: 0.8 }}>검색 결과가 없습니다.</div>
-              )}
-            </div>
-
-            {/* pagination */}
-            <div className="admin-pager" style={{ marginTop: 10 }}>
+        {slides.length>1 && <div className="dots">
+          {slides.map((item,i)=><button key={item.id} aria-label={i+1+"번째 작품"} aria-current={slide===i} onClick={()=>{pause(true);setSlide(i)}}/>)}
+          <button aria-label={paused?"재생":"일시 정지"} onClick={()=>pause(!paused)}>{paused?"▷":"Ⅱ"}</button>
+        </div>}
+      </section>}
+      <main className="shelves">
+        {searchMode && (<section>
+          <h2>{term && "‘"+term+"’ "}검색 결과 <em>{!searchBusy && searchPage?.totalElements}</em></h2>
+          {searchBusy ? <div className="skeleton" role="status">검색 중…</div> : searchError ? <p role="alert">{searchError}</p> :
+          !searchPage?.content?.length ? <div className="notice">검색 결과가 없습니다. <button className="primary-btn" onClick={()=>navigate("/chat")}>AI에게 추천받기</button></div> :
+          <div className="results">{searchPage.content.map(item=>
+            <button key={item.id} onClick={()=>onCardClick(item)}>
+              <Art item={item} poster/><strong>{item.title}</strong>
+              {item.year} {item.rating!=="-" && "　★ "+item.rating}
+            </button>)}</div>}
+                        {/* pagination */}
+            {searchPage && !searchBusy && <div className="pages">
               <button
                 className="btn-ghost"
                 onClick={() => runSearch(Math.max(0, searchPageIndex - 1))}
@@ -585,8 +590,8 @@ function HomePage() {
               >
                 이전
               </button>
-              <div className="admin-pager-text">
-                page {searchPageIndex + 1} / {Math.max(1, searchPage?.totalPages ?? 1)}
+              <div className="page-count">
+                {searchPageIndex + 1} / {Math.max(1, searchPage?.totalPages ?? 1)}
               </div>
               <button
                 className="btn-ghost"
@@ -595,40 +600,18 @@ function HomePage() {
               >
                 다음
               </button>
-            </div>
+            </div>}
           </section>
         )}
 
-        {/* Default Rows */}
-        {!searchMode &&
-          rows.map((row) => (
-            <section key={row.key} className="row">
-              <div className="row-title">{row.title}</div>
-              <div className="row-track">
-                {row.items.map((item) => (
-                  <button
-                    key={`${row.key}-${item.id}-${item.recommendLogId ?? "na"}`}
-                    className="card"
-                    data-recommend-log-id={item.recommendLogId || undefined}
-                    onClick={() => onCardClick(item)}
-                    type="button"
-                  >
-                    <div className="card-media">
-                      <img className="card-img" src={item.posterUrl} alt={item.title} />
-                      {row.showReason && item.reason && (
-                        <div className="card-reason">{item.reason}</div>
-                      )}
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-          ))}
+        <div hidden={searchMode}>
+          {rows.map(row=>row.items.length>0 && <Shelf key={row.key} row={row} nickname={nickname} open={onCardClick}/>)}
+        </div>
       </main>
 
       <CatalogCredits />
 
-      {modalItem && <ContentDetailModal item={modalItem} onClose={closeModal}
+      {modalItem && <ContentDetailModal artwork={<div className="detail-art"><Art item={modalItem} eager/></div>} item={modalItem} onClose={closeModal}
         interactionState={interactionState} onLike={toggleLike}
         onDislike={toggleDislike} onBookmark={toggleBookmark} />}
     </div>
@@ -636,3 +619,24 @@ function HomePage() {
 }
 
 export default HomePage;
+
+function duration(item){
+  return item.runtimeMinutes ? item.runtimeMinutes+"분" : item.episodeRuntimeMinutes ? "회당 "+item.episodeRuntimeMinutes+"분" : "";
+}
+function Shelf({row,nickname,open}){
+  const track=useRef();
+  const ranked=row.key==="trending";
+  const title=row.showReason?(nickname?nickname+"님을 위한 추천":"맞춤 추천"):row.title;
+  return <section className="shelf">
+    <h2>{title}</h2>
+    <div className="arrows">{[-1,1].map(dir=><button key={dir} aria-label={title+(dir<0?" 이전":" 다음")}
+      onClick={()=>track.current.scrollBy({left:dir*track.current.clientWidth,behavior:"smooth"})}>{dir<0?"‹":"›"}</button>)}</div>
+    <div ref={track} className={"track "+(ranked?"ranked":"")}>
+      {row.items.map((item,i)=><button key={item.id} title={item.reason || item.title}
+        data-recommend-log-id={item.recommendLogId || undefined} onClick={()=>open(item)}>
+        {ranked && <b>{i+1}</b>}<Art item={item} poster={ranked}/>
+        {!ranked && <strong>{item.title}</strong>}
+      </button>)}
+    </div>
+  </section>
+}

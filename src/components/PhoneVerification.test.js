@@ -49,6 +49,7 @@ async function fillRequired() {
 
 test("signup sends matching requester, challenge and one-use proof", async () => {
   renderPage(RegisterPage);
+  fireEvent.click(screen.getByRole("button",{name:"펼치기"}));
   await verifyRegistrationPhone();
   const token = axios.post.mock.calls[0][1].requesterToken;
   expect(token).toMatch(/^[a-f0-9]{64}$/);
@@ -65,6 +66,7 @@ test("signup sends matching requester, challenge and one-use proof", async () =>
 
 test("editing phone invalidates proof and prevents signup", async () => {
   renderPage(RegisterPage);
+  fireEvent.click(screen.getByRole("button",{name:"펼치기"}));
   await verifyRegistrationPhone(); await fillRequired();
   change("휴대폰 번호", "01099998888");
   expect(screen.getByPlaceholderText("인증번호 입력")).toHaveValue("");
@@ -76,6 +78,7 @@ test("editing phone invalidates proof and prevents signup", async () => {
 test("provider failure displays server message and cannot confirm", async () => {
   axios.post.mockRejectedValue({ response: { status: 503, data: "문자 발송 서비스가 설정되지 않았습니다." } });
   renderPage(RegisterPage);
+  fireEvent.click(screen.getByRole("button",{name:"펼치기"}));
   change("휴대폰 번호", "01012345678");
   fireEvent.click(screen.getByRole("button", { name: "인증번호 전송" }));
   expect(await screen.findByText("문자 발송 서비스가 설정되지 않았습니다.")).toBeInTheDocument();
@@ -86,6 +89,7 @@ test("phone cannot change while delivery is in flight", async () => {
   let resolve;
   axios.post.mockImplementation(() => new Promise(r => { resolve = r; }));
   renderPage(RegisterPage);
+  fireEvent.click(screen.getByRole("button",{name:"펼치기"}));
   change("휴대폰 번호", "01012345678");
   fireEvent.click(screen.getByRole("button", { name: "인증번호 전송" }));
   expect(screen.getByPlaceholderText("휴대폰 번호")).toBeDisabled();
@@ -96,6 +100,7 @@ test("phone cannot change while delivery is in flight", async () => {
 test("expired signup ticket allows fresh verification", async () => {
   jest.useFakeTimers();
   renderPage(RegisterPage);
+  fireEvent.click(screen.getByRole("button",{name:"펼치기"}));
   await verifyRegistrationPhone();
   act(() => { jest.advanceTimersByTime(301000); });
   expect(screen.getByText("인증 시간이 만료되었습니다. 다시 요청해주세요.")).toBeInTheDocument();
@@ -104,6 +109,7 @@ test("expired signup ticket allows fresh verification", async () => {
 
 test("account confirmation sends phone and challenge then refreshes verified state", async () => {
   renderPage(MyPage);
+  fireEvent.click(screen.getByRole("button",{name:"휴대폰 인증 메뉴"}));
   await waitFor(() => expect(screen.getByPlaceholderText("휴대폰 번호")).toBeEnabled());
   axios.post.mockResolvedValueOnce({ data: { challengeId: "account-challenge", expiresInSeconds: 180, resendAfterSeconds: 60 } })
     .mockResolvedValueOnce({ data: "휴대폰 인증 완료" });
@@ -122,6 +128,7 @@ test("account confirmation sends phone and challenge then refreshes verified sta
 
 test("editing account phone discards pending challenge", async () => {
   renderPage(MyPage);
+  fireEvent.click(screen.getByRole("button",{name:"휴대폰 인증 메뉴"}));
   await waitFor(() => expect(screen.getByPlaceholderText("휴대폰 번호")).toBeEnabled());
   axios.post.mockResolvedValue({ data: { challengeId: "c", expiresInSeconds: 180, resendAfterSeconds: 60 } });
   change("휴대폰 번호", "01012345678");
@@ -135,6 +142,7 @@ test("editing account phone discards pending challenge", async () => {
 test("password change success clears session while failure preserves it", async () => {
   renderPage(MyPage);
   await screen.findByDisplayValue("tester");
+  fireEvent.click(screen.getByRole("button",{name:"비밀번호 변경 메뉴"}));
   change("현재 비밀번호", "oldpass123");
   change("새 비밀번호", "newpass123");
   axios.put.mockRejectedValueOnce({ response: { status: 400, data: "현재 비밀번호가 일치하지 않습니다." } });

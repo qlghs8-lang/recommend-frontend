@@ -1,0 +1,115 @@
+.cinema, .content-detail-backdrop {
+  --ink:#faf7ff;
+  --violet:#d5abff;
+  --night:#10091c;
+  --soft:#ffffff24;
+  --gutter:clamp(18px,3.4vw,72px);
+  --head:clamp(62px,4.6vw,84px);
+  color-scheme:dark;
+  color:var(--ink);
+  font:15px/1.5 Pretendard,system-ui,sans-serif;
+  accent-color:var(--violet);
+}
+.cinema {min-height:100dvh;background:radial-gradient(ellipse 52vw 460px at 95% 0,#321c4c,transparent),var(--night)}
+.cinema a {text-decoration:none;color:inherit}
+.cinema button {cursor:pointer;background:none;color:inherit;border:none;font:inherit;padding:0;transition:background .2s,color .2s,filter .2s}
+.cinema button:disabled {opacity:.52;cursor:default}
+.cinema :is(button:enabled,a):hover {color:var(--violet);filter:brightness(1.16)}
+.cinema svg,.content-detail-backdrop svg {vertical-align:middle}
+.cinema :focus-visible,.content-detail-backdrop button:focus-visible {outline:2px solid var(--violet);outline-offset:3px}
+.cinema :is(.ui-input,.input,select,.query) {background:#ffffff0b;color:inherit;border:1px solid #cdb0e073;border-radius:9px;padding:12px 14px;min-width:0;font-size:15px}
+.cinema :is(.ui-input,.input,select,.query):focus-within {border-color:var(--violet);box-shadow:0 0 0 2px #d5abff25}
+.cinema :is(.ui-btn,.primary-btn,.main-btn,.save,.onb-chip,.sub-btn,.btn-ghost) {display:inline-flex;align-items:center;justify-content:center;border:1px solid #cdb0e073;border-radius:9px;padding:10px 20px;font-weight:650;gap:6px}
+.cinema :is(.ui-btn--primary,.primary-btn,.main-btn,.onb-chip.active,.save[aria-pressed=true],nav button[aria-current],.avatar):is(button,button:hover) {background:var(--violet);color:#1a0e28;border-color:transparent}
+.cinema .cin-head {position:fixed;inset:0 0 auto;height:var(--head);display:flex;align-items:center;gap:2vw;padding:0 var(--gutter);border-bottom:1px solid var(--soft);z-index:30;background:linear-gradient(#10091c77,transparent);transition:background-color .25s}
+.cin-head.solid {background-color:#10091cf2}
+.cinema .word {font-size:clamp(23px,2.2vw,38px);font-weight:900;font-style:italic;letter-spacing:-1.3px;color:var(--violet);line-height:1.1}
+.cin-head nav {margin-right:auto;display:flex;align-items:center;gap:3vw;height:100%;font-weight:600}
+.cin-head nav:before {content:"";height:1.2em;border-left:1px solid #ffffff55}
+.cin-head nav a {height:100%;display:flex;align-items:center;gap:6px;border-bottom:3px solid transparent;padding-top:3px}
+.cin-head nav [aria-current] {border-color:var(--violet)}
+.cin-head button {min-width:36px;min-height:36px;font-size:19px}
+.cin-head .avatar {border-radius:50%}
+.avatar svg,.my-avatar svg {fill:white;color:white}
+.account-menu,.finder.popup {position:absolute;top:calc(var(--head) + 8px);right:var(--gutter);border-radius:15px;background:#180d26fa;padding:16px;border:1px solid #d5abff77;box-shadow:0 10px 30px #0004}
+.account-menu {display:grid}
+.account-menu :is(a,button) {font-size:15px;text-align:left;padding:8px 12px}
+.cinema.entrance {position:relative;display:flex;align-items:center;justify-content:flex-end;padding:calc(var(--head) + 45px) 8vw 64px;background:#110b1c}
+.entrance .cin-head {position:absolute;justify-content:space-between}
+.cover {position:absolute;inset:0 42% 0 0;background:url("./ChatSkyline.svg") bottom center/auto 55% no-repeat,radial-gradient(ellipse at 50% 40%,#935995,#361953 55%,#10091c);mask-image:linear-gradient(to right,black 66%,transparent)}
+.cover img,.feature-image img,.detail-art img {width:100%;height:100%;object-fit:cover}
+.entry-body {position:relative;width:min(38vw,540px);margin:0 auto 0 0;left:50vw;max-width:100%;overflow-wrap:anywhere}
+.entrance h1 {font-size:clamp(32px,3.6vw,58px);letter-spacing:-.05em;line-height:1.22;margin:0 0 32px}
+.entry-body :is(.ui-btn,.main-btn){width:100%;padding:14px;font-size:17px;margin-top:14px}
+.entry-body .ui-field {position:relative;margin:0 0 24px}
+.entry-body .ui-label {font-size:15px;margin-bottom:8px}
+.entry-body .ui-input {padding:14px 50px 14px 14px;width:100%}
+.entry-body .reveal {position:absolute;right:12px;bottom:12px;width:32px}
+.entry-body .login-actions {display:block;text-align:center}
+.login-actions p button {color:var(--violet);font-weight:bold;margin-left:8px}
+.progress {display:flex;justify-content:space-between;background:linear-gradient(var(--soft),var(--soft)) center/100% 1px no-repeat;margin-bottom:26px}
+.progress span {background:#110b1c;width:44%;border:1px solid #ffffff50;border-radius:30px;text-align:center;padding:7px 0}
+.progress [aria-current] {background:var(--violet);color:var(--night);font-weight:bold}
+.entry-body :is(.auth-section,.auth-term,.auth-term-head,.auth-all) {border:0;background:none;padding:0;border-radius:0}
+.entry-body .auth-all {font-size:19px;padding:14px 0;border-bottom:1px solid #ffffff70}
+.entry-body .auth-term-title {font-size:15px;font-weight:500}
+.entry-body .auth-term-title.req:after {display:none}
+.entry-body input[type=checkbox] {width:19px;height:19px}
+.entry-body .auth-actions .ui-btn--ghost {border:none;text-decoration:underline;font-size:14px}
+.entry-body .field {display:grid;grid-template-columns:1fr auto;gap:6px 10px}
+.entry-body .field :is(span,p,small),.entry-body .field input:only-of-type:not(:has(~button)){grid-column:1/-1}
+.entry-body .sub-btn {margin:0;width:auto;font-size:14px;padding:8px 12px}
+.entry-body .auth-section {margin:22px 0}
+.entry-body .section-head:has(.toggle-btn) {border:1px solid #cdb0e073;padding:10px 14px;border-radius:9px}
+.entry-body .toggle-btn,.entry-body small {color:var(--violet)}
+.summary-line,.main-actions {display:flex;gap:14px;justify-content:space-between}
+.landing .entry-body {left:0;margin-left:0;width:auto;font-size:clamp(16px,1.35vw,22px)}
+.landing .cover {inset:0;mask-image:linear-gradient(95deg,#0002,black);opacity:.78}
+.landing h1 {margin-top:20px;font-size:clamp(36px,5.5vw,100px)}
+.landing small {letter-spacing:.36em}
+.landing .main-actions {max-width:430px;flex-direction:row}
+
+.my-page.cinema {padding:calc(var(--head) + 36px) 6vw 60px}
+.profile-banner {background:linear-gradient(90deg,#241233 2%,#35194788,transparent),url("./ChatSkyline.svg") center 74%/cover,radial-gradient(ellipse at 72% 60%,#fe998c,#894785 45%,#34204c 85%);border-radius:18px}
+.profile-banner .my-profile {padding:clamp(24px,4vw,72px);gap:2vw;overflow-wrap:anywhere}
+.profile-banner h2 {margin:0;font-size:clamp(24px,2.5vw,44px)}
+.profile-banner .my-avatar {background:var(--violet);width:clamp(68px,8vw,140px);height:auto;aspect-ratio:1}
+.my-avatar-fallback svg {font-size:clamp(32px,4vw,72px)}
+.profile-banner .my-profile-actions {width:auto;margin-left:auto;background:#140d23a8;border-radius:12px}
+.my-profile-actions .my-file input {display:block;position:absolute;opacity:0;inset:0;width:100%;cursor:pointer}
+.my-profile-actions .my-file {position:relative}
+.my-file:focus-within {outline:2px solid var(--violet)}
+.account-layout {display:grid;grid-template-columns:minmax(180px,23%) 1fr;gap:3vw;margin-top:36px}
+.account-layout nav {padding-right:2vw;border-right:1px solid var(--soft)}
+.account-layout nav button {display:flex;align-items:center;gap:16px;width:100%;padding:14px;border-radius:9px;white-space:nowrap;margin-bottom:6px}
+.account-layout nav button:last-child {margin-top:24px;color:#ffabb8}
+.account-layout main,.account-layout input {min-width:0;overflow-wrap:anywhere}
+.account-layout h2 {margin-top:0}
+.account-layout .my-block-title {font-size:20px}
+.account-layout .ui-row .ui-btn {flex:none;width:auto;white-space:nowrap}
+.account-layout .onb-chip {padding:8px 16px}
+.account-layout .ui-btn {width:auto}
+.account-layout .my-info-row {background:none;border:0;border-radius:0;border-bottom:1px solid var(--soft);padding:12px}
+.account-layout .my-info {border:none;background:none}
+@media(max-width:1050px){
+  .cinema.entrance {padding-inline:5vw}
+  .entry-body {left:44vw;width:46vw}
+  .cin-head nav {gap:18px;font-size:14px}
+}
+@media(max-width:740px){
+  .cinema:not(.entrance) {--head:99px}
+  .cinema:not(.entrance) .cin-head {padding-bottom:42px}
+  .cin-head nav {position:absolute;bottom:0;height:42px;left:0;right:0;justify-content:space-evenly}
+  .cin-head nav:before {display:none}
+  .cin-head .word {margin-right:auto}
+  .cover {inset:0 0 auto;height:55vh;opacity:.45;mask-image:linear-gradient(black,transparent)}
+  .entrance .entry-body {left:0;width:min(100%,480px);margin:auto}
+  .landing .cover {opacity:.4}
+  .account-layout {display:block;margin-top:16px}
+  .account-layout nav {display:flex;overflow:auto;border:0;padding:0;margin-bottom:22px}
+  .account-layout nav button:last-child {margin-top:0}
+  .profile-banner .my-profile {flex-wrap:wrap;font-size:13px;padding:16px}
+  .my-profile>div:nth-child(2){max-width:65%}
+  .profile-banner .my-profile-actions {margin:8px 0 0;font-size:12px;flex-direction:row}
+  .account-layout .ui-btn {padding:10px;font-size:13px}
+}

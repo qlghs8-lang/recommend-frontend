@@ -10,3 +10,17 @@
 .content-detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .content-detail-actions button[aria-pressed="true"] { background: #e50914; border-color: #e50914; }
 @media (max-width: 540px) { .content-detail-panel { padding: 20px; } .content-detail-actions { gap: 8px; } }
+.content-detail-backdrop {backdrop-filter:blur(7px)}
+.content-detail-backdrop .content-detail-panel {--panel-pad:clamp(18px,3vw,42px);display:flex;flex-direction:column;padding:var(--panel-pad);background:linear-gradient(#110a1d,#271430);border-color:#ffffff29}
+.content-detail-backdrop .content-detail-panel>* {flex-shrink:0}
+.detail-art {position:relative;margin:calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 0;height:clamp(180px,36vh,380px)}
+.detail-art:after {content:"";background:linear-gradient(transparent 55%,#1c0f27)}
+.content-detail-backdrop .content-detail-close {z-index:1;border-radius:50%;background:#10091c88;font-size:22px}
+.content-detail-backdrop h2 {font-size:clamp(30px,3.2vw,56px)}
+.content-detail-backdrop .content-detail-actions {order:1;margin:16px 0;padding-bottom:16px;border-bottom:1px solid var(--soft)}
+.content-detail-backdrop button[aria-pressed] {background:transparent;border-color:#d5abff77;padding:9px 12px}
+.content-detail-backdrop button[aria-pressed=true] {background:var(--violet);color:var(--night)}
+.content-detail-backdrop .content-detail-overview {order:2;line-height:1.8}
+.content-detail-backdrop .content-detail-overview:before {content:"줄거리";display:block;font-weight:bold}
+.content-detail-backdrop .content-detail-reason {order:3;padding:18px;border-radius:12px;background:#d5abff12;color:var(--ink)}
+.content-detail-backdrop .content-detail-reason b {color:var(--violet)}

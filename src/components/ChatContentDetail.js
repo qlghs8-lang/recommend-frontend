@@ -3,6 +3,23 @@ import { getContentDetail } from "../api/contentApi";
 import { interactionApi } from "../api/interactionApi";
 import ContentDetailModal from "./ContentDetailModal";
 
+import { posterForCatalog } from "./ChatRecommendation";
+
+function DetailArt({ backdrop, poster }) {
+  const [failed, setFailed] = useState([]);
+  const background = posterForCatalog(backdrop);
+  const cover = posterForCatalog(poster);
+  const wide = background && !failed.includes(background);
+  const src = wide ? background : cover;
+  return <div className="chat-hero" aria-hidden="true">
+    {src && !failed.includes(src) && <>
+      {!wide && <img className="chat-blur" src={src} alt="" />}
+      <img key={src} className={wide ? "chat-wide" : "chat-cover"} src={src} alt=""
+        onError={() => setFailed(previous => [...previous, src])} />
+    </>}
+  </div>;
+}
+
 const validState = value => value && ["liked", "disliked", "bookmarked"].every(key => typeof value[key] === "boolean");
 
 export default function ChatContentDetail({ content, onClose }) {
@@ -68,7 +85,9 @@ export default function ChatContentDetail({ content, onClose }) {
       if (current(controller)) setActionsBusy(false);
     }
   }
-  return <ContentDetailModal item={item || content} onClose={onClose} loading={loading} error={error}
+  const detail = { ...content, ...item, reason: content.reason || item?.reason };
+  return <ContentDetailModal inline item={detail}
+    artwork={<DetailArt backdrop={item?.backdropUrl || content.backdropUrl} poster={item?.posterUrl || content.posterUrl} />} onClose={onClose} loading={loading} error={error}
     onRetry={() => setAttempt(value => value + 1)} interactionState={state} actionsDisabled={!state}
     actionsBusy={actionsBusy} actionError={actionError} onRetryState={() => react("state")}
     onLike={() => react("like")} onDislike={() => react("dislike")} onBookmark={() => react("bookmark")} />;

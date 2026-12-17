@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320">
+  <defs>
+    <pattern id="houses" width="127" height="60" patternUnits="userSpaceOnUse">
+      <path fill="#211634" d="M0 60V23L16 14L30 23V7H49V27H63L85 16L105 29V11H122V33H127V60Z"/>
+      <path stroke="#f3ac83" stroke-width="3" stroke-dasharray="3 5 4 8 3 12" d="M5 36H121M20 46H114M32 20H49"/>
+    </pattern>
+    <filter id="haze"><feGaussianBlur stdDeviation="1.8"/></filter>
+  </defs>
+  <g filter="url(#haze)">
+    <path fill="#342240" d="M0 141Q290 290 630 210T1200 152V320H0Z"/>
+    <path fill="#231632" d="M154 250V156L163 111L174 156V250M885 249V195H936V161Q938 138 965 134L972 109L978 134Q1006 139 1008 161V195H1071V249Z"/>
+    <path stroke="#ffb680" stroke-width="7" stroke-dasharray="4 7" d="M942 169H1006M155 160H173"/>
+    <path fill="url(#houses)" d="M0 180H1200V240H0Z"/>
+    <path fill="#140c21" d="M0 236H1200V320H0Z"/>
+    <path stroke="#ea996a" stroke-dasharray="5 16 18 9" d="M0 243H1200M60 252H1110"/>
+  </g>
+</svg>

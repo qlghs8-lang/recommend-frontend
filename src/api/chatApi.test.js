@@ -58,8 +58,25 @@ test.each([{}, { message: " " }, { message: "ok", catalogGrounded: "false" }])(
 );
 
 test("network and client timeout errors use safe feedback", () => {
-  expect(chatErrorMessage(new Error("private"))).toContain("연결 상태");
+  expect(chatErrorMessage(new Error("private"))).toContain("대화 요청을 완료하지 못했습니다");
+  expect(chatErrorMessage(new Error("private"))).not.toContain("private");
+  expect(chatErrorMessage({ code: "ERR_NETWORK" })).toContain("원인은 아직 확인되지 않았습니다");
   expect(chatErrorMessage({ code: "ECONNABORTED" })).toContain("시간이 초과");
+});
+
+test("malformed successful turns are protocol failures and retain no response body in feedback", async () => {
+  axiosInstance.defaults.adapter = jest.fn(config => Promise.resolve({ config, status: 200, data: { message: "PRIVATE RESPONSE BODY" } }));
+  let error;
+  try { await sendRoomMessage(7, "질문"); } catch (failure) { error = failure; }
+  expect(error.code).toBe("CHAT_RESPONSE_INVALID");
+  expect(chatErrorMessage(error)).toContain("응답 형식");expect(chatErrorMessage(error)).not.toContain("PRIVATE");
+  expect(axiosInstance.defaults.adapter).toHaveBeenCalledTimes(1);expect(localStorage.getItem("token")).toBe("test-jwt");
+});
+
+test("known HTTP status retains precedence over an unrelated local error label", () => {
+  const error = { code: "CHAT_CONNECTION_UNCONFIRMED", response: { status: 429, data: { message: "PRIVATE" } } };
+  expect(chatErrorMessage(error)).toContain("요청이 많습니다");expect(chatErrorMessage(error)).not.toContain("PRIVATE");
+  expect(chatErrorMessage(error)).not.toContain("원인은 아직");
 });
 
 test("only an explicit CHAT_CHANGED response is described as another request", () => {

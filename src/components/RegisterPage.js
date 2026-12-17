@@ -1,3 +1,4 @@
+import {Entrance} from "./Cinema";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { checkEmail, checkNickname, registerUser } from "../api/userApi";
@@ -61,7 +62,7 @@ function RegisterPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const [showOptional, setShowOptional] = useState(true);
+  const [showOptional, setShowOptional] = useState(false);
 
   /* ================= 유효성 ================= */
   const isValidEmail = (v) => /^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$/.test(v);
@@ -268,19 +269,8 @@ function RegisterPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card">
-        {/* 단계 */}
-        <div className="step-box">
-          <span>① 약관동의</span>
-          <span className="active">② 정보입력</span>
-          <span>③ 가입완료</span>
-        </div>
-
-        <h2 className="auth-title">회원 정보 입력</h2>
-        <p className="auth-subtitle">필수 정보 입력 후 회원가입을 완료하세요.</p>
-
-        {errorMsg && <div className="auth-alert">{errorMsg}</div>}
+    <Entrance step={2}>
+      {errorMsg && <div className="auth-alert">{errorMsg}</div>}
 
         {/* 필수 입력 */}
         <div className="auth-section">
@@ -289,7 +279,7 @@ function RegisterPage() {
           </div>
 
           {/* 이메일 */}
-          <div className="field">
+          <div className="field required"><span>이메일</span>
             <input
               className={`input ${fieldErrors.email ? "error" : ""}`}
               placeholder="이메일"
@@ -310,7 +300,7 @@ function RegisterPage() {
           </div>
 
           {/* 닉네임 */}
-          <div className="field">
+          <div className="field required"><span>닉네임</span>
             <input
               className={`input ${fieldErrors.nickname ? "error" : ""}`}
               placeholder="닉네임"
@@ -333,7 +323,7 @@ function RegisterPage() {
           </div>
 
           {/* 비밀번호 */}
-          <div className="field">
+          <div className="field required"><span>비밀번호</span>
             <input
               type="password"
               className={`input ${fieldErrors.password ? "error" : ""}`}
@@ -352,10 +342,10 @@ function RegisterPage() {
                 } else clearError("password");
               }}
             />
-            {fieldErrors.password && <p className="msg error">{fieldErrors.password}</p>}
+            <small>영문과 숫자를 포함한 8~72자리</small>{fieldErrors.password && <p className="msg error">{fieldErrors.password}</p>}
           </div>
 
-          <div className="field">
+          <div className="field required"><span>비밀번호 확인</span>
             <input
               type="password"
               className={`input ${fieldErrors.passwordConfirm ? "error" : ""}`}
@@ -386,7 +376,7 @@ function RegisterPage() {
             <div className="section-title">선택 정보</div>
             <button
               type="button"
-              className="toggle-btn"
+              aria-expanded={showOptional} className="toggle-btn"
               onClick={() => setShowOptional((v) => !v)}
             >
               {showOptional ? "접기" : "펼치기"}
@@ -493,8 +483,7 @@ function RegisterPage() {
         <button className="main-btn" onClick={handleRegister} type="button" disabled={submitting || phoneSending || phoneVerifying}>
           {submitting ? "처리중..." : "회원가입 완료"}
         </button>
-      </div>
-    </div>
+    </Entrance>
   );
 }
 

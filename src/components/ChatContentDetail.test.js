@@ -97,3 +97,15 @@ test("a mismatched detail response cannot create a view or reaction", async () =
   expect(await screen.findByRole("alert")).toHaveTextContent("작품 정보를 불러오지 못했습니다");
   expect(interactionApi.view).not.toHaveBeenCalled();
 });
+
+test("falls back from backdrop to blurred poster and finally to the empty hero", async () => {
+  getContentDetail.mockResolvedValue({ ...detail, backdropUrl: "/wide.jpg", posterUrl: "/cover.jpg" });
+  const { container } = mount();
+  await screen.findByText(detail.overview);
+  const hero = container.querySelector(".chat-hero");
+  expect(hero.querySelector(".chat-wide")).toHaveAttribute("src", "/wide.jpg");
+  fireEvent.error(hero.querySelector(".chat-wide"));
+  expect(hero.querySelector(".chat-blur")).toHaveAttribute("src", "/cover.jpg");
+  fireEvent.error(hero.querySelector(".chat-cover"));
+  expect(hero.querySelector("img")).toBeNull();
+});

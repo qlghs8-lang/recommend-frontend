@@ -1,3 +1,4 @@
+import {Entrance} from "./Cinema";
 import React, { useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "../styles/ui.css";
@@ -15,34 +16,26 @@ function CompletePage() {
   }, []);
 
   return (
-    <div className="ui-page">
-      <div className="ui-shell">
-        <div className="ui-card">
-          <div className="step-box">
-            <span>① 약관동의</span>
-            <span>② 정보입력</span>
-            <span className="active">③ 가입완료</span>
-          </div>
-
-          <h2 className="ui-title">가입 완료 🎉</h2>
+    <Entrance>
+      <h1>가입 완료</h1>
           <p className="ui-desc">
             {nickname ? `${nickname}님, 환영합니다.` : "환영합니다."}
           </p>
 
-          <div className="complete-summary">
+          {(email || nickname) && <div className="complete-summary">
             {email && (
-              <div className="row">
+              <div className="summary-line">
                 <span className="key">이메일</span>
                 <span className="val">{email}</span>
               </div>
             )}
             {nickname && (
-              <div className="row">
+              <div className="summary-line">
                 <span className="key">닉네임</span>
                 <span className="val">{nickname}</span>
               </div>
             )}
-          </div>
+          </div>}
 
           <button
             className="ui-btn ui-btn--primary"
@@ -57,9 +50,7 @@ function CompletePage() {
           >
             메인으로
           </button>
-        </div>
-      </div>
-    </div>
+    </Entrance>
   );
 }
 
